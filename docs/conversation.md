@@ -309,6 +309,86 @@ Le frontend utilise `invoke('read_file_content', { path })` au lieu de `readText
 
 ---
 
+## 22. Renommage en « Markdown Live » et pistes App Store
+
+**Demande :** que faudrait-il pour faire tourner l'application sur iPad ? Et renommer l'app.
+
+**Réponse :** trois pistes comparées dans `docs/AppStore.md` : Tauri 2 iOS (une seule base de code, compte Apple Developer à 99 $/an, document picker obligatoire à la place du filesystem libre), PWA (gratuite, mais accès fichiers limité), et réécriture Swift/SwiftUI (la plus coûteuse). Le document retient Tauri 2 iOS et détaille les étapes de publication.
+
+**Renommage :** nom d'affichage passé à « Markdown Live » dans `tauri.conf.json`, `index.html`, `lib.rs`, `AboutDialog.vue` et le store editor.
+
+---
+
+## 23. Images locales dans la preview
+
+**Problème :** une image référencée en chemin relatif (`![](image.png)`) ne s'affichait pas dans la preview. La WebView ne peut pas lire un fichier du disque via un chemin relatif à la page.
+
+**Solution :** un renderer `marked` personnalisé résout le chemin contre le dossier du fichier ouvert, puis le convertit avec `convertFileSrc()` pour le servir via le protocole `asset://` de Tauri. Les URL http(s), data: et absolues passent sans transformation.
+
+Côté configuration : `assetProtocol` activé dans `tauri.conf.json`, CSP explicite (`img-src 'self' asset: https://asset.localhost`) à la place du `csp: null` précédent, et permissions `fs:allow-read-file` + `fs:scope` ajoutées. `useMarkdownParser` reçoit désormais le `filePath` en second argument.
+
+---
+
+## 24. Multi-onglets
+
+**Demande :** éditer plusieurs fichiers en parallèle sans ouvrir plusieurs fenêtres.
+
+**Conception :** spec écrite avant le code dans `docs/superpowers/specs/2026-06-08-multi-tab-editor-design.md`. Décisions prises : barre d'onglets entre la toolbar et l'éditeur, ouvrir un fichier déjà ouvert bascule sur son onglet, fermer le dernier onglet en crée un vide « Untitled », pas de limite d'onglets avec scroll horizontal au débordement, mode de layout global et non par onglet.
+
+**Implémentation :**
+- Store `editor.js` refondu autour d'un tableau `tabs: [{ id, filePath, content, savedContent }]` et d'un `activeTabId`. Les anciennes propriétés (`content`, `filePath`, `isDirty`, `fileName`) deviennent des computed projetés depuis l'onglet actif, ce qui évite de toucher aux composants qui les consommaient.
+- Nouveau composant `TabBar.vue` : bouton de fermeture, bascule au clic, scroll horizontal.
+- `EditorPane.vue` conserve un `EditorState` CodeMirror par onglet, ce qui préserve l'historique d'undo et la position du curseur.
+- Raccourcis Cmd+T (nouvel onglet) et Cmd+W (fermer l'onglet).
+
+**Deux corrections ont suivi :**
+1. *Contenu qui bavait d'un onglet à l'autre.* Le watcher sur `content` courait avec celui sur `activeTabId` et injectait le contenu du nouvel onglet dans l'état CodeMirror de l'ancien avant la bascule. Réglé avec `flush: 'sync'` et un garde `switchingTab` pour imposer l'ordre.
+2. *Position de scroll perdue.* L'offset de scroll est maintenant sauvegardé et restauré à côté de l'`EditorState`, chaque onglet retrouve son viewport.
+
+---
+
+## 25. Builds Windows, Linux et macOS universel via GitHub Actions
+
+**Demande :** produire les installeurs des trois plateformes sans machine Windows ni Linux sous la main.
+
+**Implémentation :** workflow `.github/workflows/release.yml` en matrice, un runner natif par cible :
+- `macos-latest` : `.dmg` universel (aarch64 + x86_64 assemblés dans un seul bundle)
+- `windows-latest` : `.msi` + `.exe` (NSIS)
+- `ubuntu-22.04` : `.AppImage`, `.deb`, `.rpm`, cette version d'Ubuntu se liant à une glibc plus ancienne, l'AppImage tourne sur davantage de distributions
+
+Déclencheurs : un tag `v*` construit et publie une GitHub Release, un lancement manuel se contente d'attacher les installeurs en artifacts.
+
+**Blocage rencontré :** la compilation Windows échouait sur `E0599`. `RunEvent::Opened` n'existe que sur macOS, où il porte les événements d'ouverture par association de fichiers. Le handler et ses imports `Manager`/`RunEvent` sont passés sous `cfg(target_os = "macos")` ; les autres plateformes récupèrent le fichier initial via `argv`.
+
+---
+
+## 26. Renommage interne du projet
+
+**Demande :** aligner les noms internes sur le nom d'affichage, resté « markdown-editor » dans le code alors que l'app s'appelait déjà « Markdown Live ».
+
+**Changements :** package npm `markdown-editor` → `markdown-live`, crate et lib Rust `markdown-editor`/`markdown_editor_lib` → `markdown-live`/`markdown_live_lib`, titre du README et URL GitHub dans `AboutDialog.vue`. Le dépôt GitHub a été renommé au passage. Les documents historiques (ce journal, le plan daté) gardent l'ancien nom.
+
+---
+
+## 27. Preview blanche sur les fichiers contenant des blocs de code
+
+**Symptôme :** la preview restait vide pour tout fichier contenant un bloc de code annoté d'un langage (`` ```js ``). Aucune erreur visible à l'écran.
+
+**Diagnostic dans `useMarkdownParser.js`, trois défauts cumulés :**
+1. `loadPrism()` chargeait le cœur de Prism et ses composants de langage dans un même `Promise.all`. Chaque composant est une IIFE qui référence le `Prism` global à l'évaluation et lève `ReferenceError: Prism is not defined` s'il passe avant le cœur, un ordre que le navigateur ne garantit pas. Le cœur est maintenant attendu avant les composants.
+2. Le `watchEffect` async n'avait pas de `try/catch` : un échec de chargement laissait `html.value` non assigné, d'où la page blanche silencieuse. L'appel à Prism est enveloppé, avec repli sur des blocs de code sans coloration.
+3. Le cache `prismReady` au niveau module restait empoisonné après un rejet, cassant tous les fichiers à blocs de code suivants jusqu'au redémarrage. Le cache se réinitialise désormais en cas d'échec.
+
+`prism-markdown` a été ajouté aux langages chargés, les fichiers signalés en contenaient.
+
+---
+
+## 28. Version 1.0.1
+
+Version portée à 1.0.1 dans `package.json`, `Cargo.toml`, `Cargo.lock`, `tauri.conf.json` et `AboutDialog.vue`, tag `v1.0.1` poussé. Le build macOS a été installé dans `/Applications/Markdown Live.app`.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
@@ -320,6 +400,11 @@ Le frontend utilise `invoke('read_file_content', { path })` au lieu de `readText
 | Markdown | marked.js (preview), CodeMirror 6 (éditeur) |
 | Syntax highlighting | Prism.js (preview), CodeMirror lang-markdown (éditeur) |
 | Plugins Tauri | fs, dialog, shell |
-| Packaging | .app/.dmg (macOS), .msi (Windows), .AppImage/.deb (Linux) |
+| Images locales | protocole `asset://` (`convertFileSrc`) |
+| Multi-fichiers | onglets, un `EditorState` CodeMirror par onglet |
+| Packaging | .app/.dmg (macOS universel), .msi/.exe (Windows), .AppImage/.deb/.rpm (Linux) |
+| CI | GitHub Actions, matrice à trois runners natifs, Release sur tag `v*` |
 
-**Repo :** https://github.com/mpoignant/markdown-editor
+**Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
+
+**Dernière version documentée ici :** 1.0.1
