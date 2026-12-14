@@ -42,10 +42,20 @@ function isRelativePath(src) {
   return src && !src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('data:') && !src.startsWith('asset://') && !src.startsWith('/')
 }
 
-function resolveImageSrc(src, fileDir) {
+// Bumped once the user grants access to a folder (App Sandbox), so images that
+// failed to load are requested again. The changed URL also avoids reusing the
+// earlier failed response.
+export const imageRevision = ref(0)
+
+export function reloadLocalImages() {
+  imageRevision.value++
+}
+
+function resolveImageSrc(src, fileDir, revision) {
   if (!fileDir || !isRelativePath(src)) return src
   const absolutePath = fileDir + '/' + src
-  return convertFileSrc(absolutePath)
+  const url = convertFileSrc(absolutePath)
+  return revision ? `${url}?rev=${revision}` : url
 }
 
 export function useMarkdownParser(source, filePath) {
@@ -53,6 +63,8 @@ export function useMarkdownParser(source, filePath) {
 
   watchEffect(async () => {
     const text = source.value
+    // Read before any `await`: only synchronous reads are tracked by watchEffect.
+    const revision = imageRevision.value
     if (!text) {
       html.value = ''
       return
@@ -65,7 +77,7 @@ export function useMarkdownParser(source, filePath) {
     const renderer = new marked.Renderer()
 
     renderer.image = function ({ href, title, text: alt }) {
-      const resolvedSrc = resolveImageSrc(href, fileDir)
+      const resolvedSrc = resolveImageSrc(href, fileDir, revision)
       const titleAttr = title ? ` title="${title}"` : ''
       return `<img src="${resolvedSrc}" alt="${alt || ''}"${titleAttr} />`
     }

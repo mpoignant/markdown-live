@@ -11,7 +11,7 @@
         <EditorPane ref="editorRef" @cursor-move="onCursorMove" />
       </div>
       <div class="preview-pane">
-        <PreviewPane ref="previewRef" :html="renderedHtml" />
+        <PreviewPane ref="previewRef" :html="renderedHtml" :file-path="editorStore.filePath" />
       </div>
     </div>
     <StatusBar />
