@@ -3,6 +3,10 @@
   flex-direction: column;
   height: 100vh;
   background-color: var(--color-bg-primary);
+  /* `data-theme` lives on this element, so the text color must be resolved
+     here: `body`'s color is computed from the light :root variables and would
+     otherwise be inherited as-is (dark text on dark backgrounds). */
+  color: var(--color-text-primary);
 }
 
 .main-content {

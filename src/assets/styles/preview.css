@@ -123,3 +123,59 @@
 .preview-content strong {
   font-weight: 600;
 }
+
+/* Syntax highlighting: Prism wraps tokens in <span class="token ...">.
+   Colors come from the --token-* theme variables. */
+.preview-content .token.comment,
+.preview-content .token.prolog,
+.preview-content .token.doctype,
+.preview-content .token.cdata {
+  color: var(--token-comment);
+  font-style: italic;
+}
+
+.preview-content .token.punctuation,
+.preview-content .token.operator {
+  color: var(--color-text-secondary);
+}
+
+.preview-content .token.keyword,
+.preview-content .token.atrule,
+.preview-content .token.selector,
+.preview-content .token.important {
+  color: var(--token-keyword);
+}
+
+.preview-content .token.string,
+.preview-content .token.char,
+.preview-content .token.attr-value,
+.preview-content .token.regex,
+.preview-content .token.inserted {
+  color: var(--token-string);
+}
+
+.preview-content .token.number,
+.preview-content .token.boolean,
+.preview-content .token.constant,
+.preview-content .token.symbol,
+.preview-content .token.deleted {
+  color: var(--token-number);
+}
+
+.preview-content .token.function,
+.preview-content .token.class-name,
+.preview-content .token.builtin,
+.preview-content .token.tag,
+.preview-content .token.attr-name,
+.preview-content .token.property {
+  color: var(--token-function);
+}
+
+.preview-content .token.title,
+.preview-content .token.bold {
+  font-weight: 600;
+}
+
+.preview-content .token.italic {
+  font-style: italic;
+}

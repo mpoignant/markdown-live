@@ -11,6 +11,13 @@
   --color-surface: rgba(255, 255, 255, 0.8);
   --color-toolbar-bg: rgba(248, 249, 250, 0.85);
 
+  /* Syntax highlighting (Prism tokens in the preview), on --color-bg-tertiary */
+  --token-comment: #5c6773;
+  --token-keyword: #9c36b5;
+  --token-string: #1e7a34;
+  --token-number: #c2410c;
+  --token-function: #1864ab;
+
   --font-editor: 'JetBrains Mono', 'Fira Code', monospace;
   --font-preview: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
