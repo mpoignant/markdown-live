@@ -414,6 +414,28 @@ Version portée à 1.0.2 dans `package.json`, `package-lock.json` (resté jusque
 
 ---
 
+## 31. Décisions App Store : sandbox macOS et licence
+
+**Décision :** l'app sera distribuée via l'App Store Apple. `docs/AppStore.md` gagne une section sur le Mac App Store (sandbox, « user-selected files », bookmarks, plan en trois étapes) et la décision de rester sous GPL v3 : l'auteur étant seul titulaire des droits, il peut publier sur l'App Store malgré l'incompatibilité GPL/DRM. Conditions à maintenir : un accord de contribution (CLA) avant de fusionner une PR externe, aucune dépendance GPL, audit des licences des crates Rust avant publication.
+
+**Étape 1 : activer la sandbox.** `src-tauri/Entitlements.plist` déclare `app-sandbox`, `files.user-selected.read-write` et `network.client` (sans lui, ni images `https://` ni Google Fonts), référencé par `bundle.macOS.entitlements`. Les entitlements ne s'appliquent qu'à un build signé : les builds CI ne le sont pas, les releases publiées ne changent donc pas. Test local avec `APPLE_SIGNING_IDENTITY=- npm run tauri build -- --bundles app` (signature ad hoc). Ouvrir, enregistrer, enregistrer sous, glisser-déposer et « Ouvrir avec » fonctionnent sous sandbox sans changement de code. Piège : deux copies du même identifiant (`/Applications` non sandboxée, build de test sandboxé) font que le Finder peut lancer la mauvaise et ouvrir une seconde fenêtre.
+
+**Étape 2 : accès au dossier pour les images locales.** La sandbox ne donne accès qu'au `.md` choisi, pas aux images voisines. Quand une image `asset://` déclenche `error`, la preview affiche un bandeau « Allow folder access » qui ouvre le sélecteur de dossier natif, ce qui accorde l'accès à l'app. Les images sont ensuite redemandées avec `?rev=N` pour ne pas réutiliser l'échec précédent. L'accès ne dure que la session ; le rendre permanent demanderait des security-scoped bookmarks (étape 3, avec fichiers récents ou restauration des onglets, non commencée).
+
+**Deux bugs existants découverts pendant les tests :**
+1. *Images `https://` bloquées.* La CSP posée à la §23 n'autorisait que `'self'`, `asset:` et `https://asset.localhost` dans `img-src`, alors que le renderer laisse passer les URL distantes. Ajout de `https:` et `data:`.
+2. *Code sans couleurs, texte illisible en thème sombre.* Prism produisait des `<span class="token …">` mais aucune feuille de style ne les colorait : ajout de variables `--token-*` pour les thèmes clair, sombre et système. Par ailleurs `color` était fixé sur `body`, au-dessus de l'élément qui porte `data-theme` : la couleur claire du `:root` était héritée telle quelle, d'où du texte foncé sur fond foncé. La couleur est désormais résolue sur `.app-container`.
+
+**Limite de l'outillage :** les refus de la sandbox ne se lisent que dans le journal système (`log`), inaccessible depuis la session de Claude Code (droits administrateur requis) ; les vérifications se sont faites à la main.
+
+---
+
+## 32. Version 1.0.3
+
+Version portée à 1.0.3 (mêmes six fichiers qu'en 1.0.2). Contenu visible : images `https://` de nouveau affichées, coloration syntaxique des blocs de code, thème sombre lisible dans la preview. Le travail sur la sandbox est inclus mais inactif dans les builds publiés, qui ne sont pas signés.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
@@ -432,4 +454,4 @@ Version portée à 1.0.2 dans `package.json`, `package-lock.json` (resté jusque
 
 **Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
 
-**Dernière version documentée ici :** 1.0.2
+**Dernière version documentée ici :** 1.0.3
