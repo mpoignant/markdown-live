@@ -263,11 +263,19 @@ Un seul achat non-consumable (pas d'abonnement). Prix suggéré : 4,99 € ou 6,
 
 ### Licence — Point de tension GPL v3 + App Store
 
-La GPL v3 et l'App Store ont des frictions (DRM Apple incompatibles avec la liberté GPL). Options :
+**Décision (14/12/2026) : on reste sous GPL v3.**
 
-- **Dual-licensing** : code GPL sur GitHub, version App Store sous licence propriétaire
-- **Séparer les features Pro** : module propriétaire non inclus dans le repo GPL
-- **Changer de licence** : passer en MIT/Apache 2.0
+**Le conflit :** les conditions de l'App Store (installation limitée aux appareils de l'acheteur, DRM FairPlay, redistribution interdite) ajoutent des restrictions que la GPL v3 interdit (art. 10). L'article 6 exige en plus, sur un appareil grand public, de pouvoir installer une version modifiée. Précédent : VLC, retiré de l'App Store en 2011 à la demande d'un de ses contributeurs.
+
+**Pourquoi ce n'est pas bloquant ici :** la GPL lie ceux qui reçoivent le code, pas son auteur. Le titulaire unique des droits peut distribuer son propre code sous d'autres conditions en parallèle, App Store compris. État vérifié le 14/12/2026 : un seul auteur sur tous les commits, et des dépendances npm directes toutes sous MIT ou Apache-2.0, sans aucun paquet GPL dans `node_modules`.
+
+**Conditions à maintenir :**
+- **Contributions externes** : aucune pull request fusionnée sans accord de contribution (CLA) qui garantit le droit de publier sur l'App Store.
+- **Nouvelles dépendances** : aucune dépendance GPL, et un contrôle de licence à chaque ajout.
+- **Crates Rust** : licences pas encore auditées, à vérifier avant publication (`cargo-about` ou `cargo-deny`).
+- **Features Pro** : si elles sont payantes, les garder dans un module privé hors du dépôt public. Sinon, n'importe qui peut les compiler gratuitement.
+
+**Options écartées :** passer en MIT ou Apache 2.0, ce qui ferait perdre la protection contre une copie propriétaire publiée sur l'App Store. La double licence revient en pratique à la situation actuelle.
 
 ### Revenus estimés (conservateur)
 
