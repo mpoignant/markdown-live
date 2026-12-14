@@ -389,6 +389,31 @@ Version portée à 1.0.1 dans `package.json`, `Cargo.toml`, `Cargo.lock`, `tauri
 
 ---
 
+## 29. Alerte de fermeture avec modifications non enregistrées
+
+**Symptôme :** l'alerte ne s'affichait qu'avec le bouton rouge de la fenêtre, pas avec Cmd+Q ni Cmd+W. Son texte (« Des documents ont été modifiés. Voulez-vous quitter sans enregistrer ? ») était ambigu et elle ne proposait qu'un bouton OK.
+
+**Diagnostic, trois causes distinctes :**
+1. *Cmd+Q* : l'item prédéfini `quit()` du menu envoie `terminate:` directement à macOS. L'app se termine sans émettre `CloseRequested`, le front n'a aucune chance d'intervenir.
+2. *Cmd+W et bouton × des onglets* : la confirmation passait par `window.confirm()`, que WKWebView (wry) n'implémente pas. L'appel renvoie `false` sans rien afficher : un onglet modifié ne se fermait jamais, en silence.
+3. *Bouton OK unique* : le code passait `buttons: { yes, no }`, combinaison invalide pour `plugin-dialog` (il attend `yes/no/cancel` ou `ok/cancel`), d'où le repli sur un simple OK.
+
+**Solution :**
+- Nouveau composable `useCloseGuard.js` par lequel passent tous les chemins de fermeture (Cmd+W, Cmd+Q, bouton rouge, × d'onglet). Pour chaque onglet modifié, il bascule dessus et demande « Voulez-vous enregistrer les modifications apportées à « fichier.md » ? » avec deux boutons : « Ne pas sauvegarder » et « OK ».
+- « OK » enregistre : fenêtre d'enregistrement pour un onglet sans nom, écriture directe sinon. Annuler la fenêtre d'enregistrement interrompt la fermeture. Toute réponse autre qu'un choix explicite annule aussi, pour ne jamais perdre de modifications par accident.
+- Dans `lib.rs`, `close_window()` et `quit()` remplacés par des items maison « Close Tab » (Cmd+W) et « Quit Markdown Live » (Cmd+Q) qui émettent vers le front.
+- `saveFile`/`saveFileAs` renvoient désormais `true`/`false` selon que l'enregistrement a eu lieu.
+
+**Limite connue :** « Quitter » depuis le Dock passe toujours par `terminate:` et ferme sans alerte.
+
+---
+
+## 30. Version 1.0.2
+
+Version portée à 1.0.2 dans `package.json`, `package-lock.json` (resté jusque-là sur `markdown-editor` 1.0.0), `Cargo.toml`, `Cargo.lock`, `tauri.conf.json` et `AboutDialog.vue`, tag `v1.0.2` poussé.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
@@ -407,4 +432,4 @@ Version portée à 1.0.1 dans `package.json`, `Cargo.toml`, `Cargo.lock`, `tauri
 
 **Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
 
-**Dernière version documentée ici :** 1.0.1
+**Dernière version documentée ici :** 1.0.2
