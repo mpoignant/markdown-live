@@ -32,6 +32,9 @@ export function useFileOperations() {
     await updateWindowTitle()
   }
 
+  // Both save functions resolve to `true` once the content is on disk and
+  // `false` if the user dismissed the save dialog, so callers (e.g. the close
+  // guard) can tell whether it is safe to proceed.
   async function saveFile() {
     if (!editorStore.filePath) {
       return saveFileAs()
@@ -40,6 +43,7 @@ export function useFileOperations() {
     await writeTextFile(editorStore.filePath, editorStore.content)
     editorStore.markSaved()
     await updateWindowTitle()
+    return true
   }
 
   async function saveFileAs() {
@@ -48,7 +52,7 @@ export function useFileOperations() {
       defaultPath: editorStore.filePath || 'untitled.md',
     })
 
-    if (!path) return
+    if (!path) return false
 
     await writeTextFile(path, editorStore.content)
     const tab = editorStore.activeTab
@@ -57,6 +61,7 @@ export function useFileOperations() {
       tab.savedContent = tab.content
     }
     await updateWindowTitle()
+    return true
   }
 
   return { newFile, openFile, saveFile, saveFileAs, updateWindowTitle }

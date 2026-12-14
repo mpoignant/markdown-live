@@ -19,6 +19,9 @@ export function useKeyboardShortcuts(actions) {
     } else if (mod && event.key === 'w') {
       event.preventDefault()
       actions.closeTab()
+    } else if (mod && event.key === 'q') {
+      event.preventDefault()
+      actions.quit()
     }
   }
 

@@ -17,18 +17,11 @@
 <script setup>
 import { ref } from 'vue'
 import { useEditorStore } from '../stores/editor'
+import { useCloseGuard } from '../composables/useCloseGuard'
 
 const editorStore = useEditorStore()
+const { closeTab } = useCloseGuard()
 const tabbarRef = ref(null)
-
-function closeTab(id) {
-  if (editorStore.isTabDirty(id)) {
-    const name = editorStore.getTabFileName(id)
-    const confirmed = window.confirm(`"${name}" has unsaved changes. Close anyway?`)
-    if (!confirmed) return
-  }
-  editorStore.closeTab(id)
-}
 
 function onWheel(event) {
   if (tabbarRef.value) {

@@ -47,7 +47,10 @@ pub fn run() {
                 .text("save", "Save")
                 .text("save-as", "Save As…")
                 .separator()
-                .close_window()
+                // Custom items instead of the predefined close_window()/quit():
+                // those act natively (`performClose:` / `terminate:`) and skip
+                // the frontend's unsaved-changes prompt.
+                .item(&MenuItemBuilder::with_id("close-tab", "Close Tab").accelerator("CmdOrCtrl+W").build(app)?)
                 .build()?;
 
             let edit_menu = SubmenuBuilder::new(app, "Edit")
@@ -91,7 +94,7 @@ pub fn run() {
                 .hide_others()
                 .show_all()
                 .separator()
-                .quit()
+                .item(&MenuItemBuilder::with_id("quit", "Quit Markdown Live").accelerator("CmdOrCtrl+Q").build(app)?)
                 .build()?;
 
             let menu = MenuBuilder::new(app)
@@ -108,6 +111,7 @@ pub fn run() {
                 match id {
                     "about"
                     | "new" | "open" | "save" | "save-as"
+                    | "close-tab" | "quit"
                     | "bold" | "italic" | "strikethrough" | "code"
                     | "link" | "image" | "blockquote"
                     | "ordered-list" | "list" | "task-list"

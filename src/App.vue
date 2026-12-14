@@ -24,13 +24,13 @@ import { defineAsyncComponent, ref, computed, watch, onMounted } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
-import { message } from '@tauri-apps/plugin-dialog'
 import { useEditorStore } from './stores/editor'
 import { useSettingsStore } from './stores/settings'
 import { useMarkdownParser } from './composables/useMarkdownParser'
 import { useSyncScroll } from './composables/useSyncScroll'
 import { useFileOperations } from './composables/useFileOperations'
 import { useKeyboardShortcuts } from './composables/useKeyboardShortcuts'
+import { useCloseGuard } from './composables/useCloseGuard'
 import Toolbar from './components/Toolbar.vue'
 import TabBar from './components/TabBar.vue'
 import EditorPane from './components/EditorPane.vue'
@@ -51,47 +51,25 @@ const aboutRef = ref(null)
 const { syncCursorToPreview } = useSyncScroll()
 
 const { newFile, openFile, saveFile, saveFileAs } = useFileOperations()
-
-function closeActiveTab() {
-  if (editorStore.isTabDirty(editorStore.activeTabId)) {
-    const name = editorStore.fileName
-    const confirmed = window.confirm(`"${name}" has unsaved changes. Close anyway?`)
-    if (!confirmed) return
-  }
-  editorStore.closeTab(editorStore.activeTabId)
-}
+const { closeTab: closeActiveTab, quit } = useCloseGuard()
 
 useKeyboardShortcuts({
   save: saveFile,
   open: openFile,
   new: newFile,
   newTab: () => editorStore.newFile(),
-  closeTab: closeActiveTab,
+  closeTab: () => closeActiveTab(),
+  quit,
 })
 
 onMounted(async () => {
   try {
     const win = getCurrentWindow()
-    await win.onCloseRequested(async (event) => {
+    // Window close button. `quit()` ends with `destroy()`, which does not
+    // re-emit this event.
+    await win.onCloseRequested((event) => {
       event.preventDefault()
-
-      if (!editorStore.hasAnyDirty()) {
-        await win.destroy()
-        return
-      }
-
-      const result = await message(
-        'Des documents ont été modifiés. Voulez-vous quitter sans enregistrer ?',
-        {
-          title: 'Modifications non enregistrées',
-          kind: 'warning',
-          buttons: { yes: 'Quitter', no: 'Annuler' },
-        }
-      )
-
-      if (result === 'Quitter') {
-        await win.destroy()
-      }
+      quit()
     })
 
     await listen('menu-event', (event) => {
@@ -107,6 +85,8 @@ onMounted(async () => {
         'open': openFile,
         'save': saveFile,
         'save-as': saveFileAs,
+        'close-tab': () => closeActiveTab(),
+        'quit': quit,
       }
       const action = actions[payload]
       if (action) {
