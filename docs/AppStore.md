@@ -72,7 +72,58 @@ TestFlight est l'outil de bêta-testing d'Apple. Il permet d'installer des apps 
 
 ---
 
-## 3. Concurrence (éditeurs Markdown iPad)
+## 3. Mac App Store — sandbox et « user-selected files »
+
+**Décision (14/12/2026) :** l'app sera distribuée via l'App Store Apple. La version Mac impose l'App Sandbox.
+
+### Signature et distribution
+
+- **Mac App Store** : certificat « Apple Distribution », sandbox obligatoire.
+- **Hors App Store** (téléchargement GitHub) : certificat « Developer ID » + notarisation, sandbox facultative. Supprime le rejet Gatekeeper actuel (build signé ad hoc uniquement).
+
+### Principe
+
+Deux entitlements dans un `Entitlements.plist`, référencé par `bundle.macOS.entitlements` dans `tauri.conf.json` :
+
+```xml
+<key>com.apple.security.app-sandbox</key><true/>
+<key>com.apple.security.files.user-selected.read-write</key><true/>
+```
+
+Sous sandbox, l'app n'accède qu'à son conteneur (`~/Library/Containers/<bundle-id>/`). Un geste explicite de l'utilisateur lui accorde l'accès à **ce fichier précis**, jusqu'à ce qu'elle quitte. Le `fs:scope: **` de Tauri n'est pas en cause : c'est un filtre applicatif, la sandbox s'applique au niveau de l'OS de toute façon.
+
+### Impact par fonction
+
+| Fonction | Sous sandbox | Changement de code |
+|---|---|---|
+| Ouvrir (Cmd+O, `plugin-dialog`) | ✅ accès lecture/écriture accordé | Aucun |
+| Enregistrer un fichier ouvert | ✅ l'accès accordé à l'ouverture suffit | Aucun |
+| Enregistrer sous | ✅ la fenêtre d'enregistrement accorde le nouveau chemin | Aucun |
+| Glisser-déposer | ✅ le dépôt vaut autorisation | Aucun |
+| Double-clic Finder / « Ouvrir avec » (`RunEvent::Opened`) | ✅ accès accordé par macOS | Aucun |
+| Fichier passé en `argv` | ❌ pas d'accès | Sans importance sur Mac |
+| Images relatives dans la preview (`![](image.png)`) | ❌ bloquées, seul le `.md` est accessible | **Oui** |
+| Fichiers récents / restauration des onglets | ❌ les accès disparaissent quand l'app quitte | Seulement si ajoutés (absents aujourd'hui) |
+
+### Problème 1 : images locales
+
+Option retenue : quand une image locale est bloquée, la preview affiche un bandeau « Autoriser l'accès au dossier pour afficher les images ». Le clic ouvre une fenêtre de choix de dossier positionnée sur le dossier du `.md`, et la validation donne accès à tout le dossier. Alternatives écartées : un modèle « vault » façon Obsidian (trop lourd) ou les images `https://` seulement (trop limitant). Les « related items » de macOS ne couvrent que les fichiers de même nom avec une autre extension, donc pas les images.
+
+### Problème 2 : accès persistant entre deux lancements
+
+Il faut des **security-scoped bookmarks** : au moment où l'accès est accordé, l'app demande à macOS un jeton opaque qu'elle stocke (par exemple avec `tauri-plugin-store`). Au lancement suivant, elle retransforme ce jeton en chemin et réactive l'accès. Le jeton survit aux déplacements et aux renommages. Tauri n'expose pas ces bookmarks : il faut une commande Rust native (environ 100 lignes avec `objc2-foundation`). Le même mécanisme rend permanent l'accès au dossier accordé pour les images. Le document picker iPad repose sur la même logique.
+
+### Plan et effort (estimé avec Claude Code, tests manuels compris)
+
+1. Activer la sandbox en local (signature ad hoc + entitlements, sans compte Apple), relever les refus dans `log stream` et vérifier le flux de base.
+2. Bandeau d'autorisation du dossier pour les images.
+3. Bookmarks persistants, seulement en même temps que les fichiers récents ou la restauration des onglets.
+
+Étapes 1 et 2 : environ une heure. Étape 3 : environ une heure de plus, la moins prévisible. Le code s'écrit vite ; le temps passe dans les allers-retours de test, car les fenêtres natives se testent à la main.
+
+---
+
+## 4. Concurrence (éditeurs Markdown iPad)
 
 | App | Modèle | Positionnement |
 |-----|--------|----------------|
@@ -96,7 +147,7 @@ TestFlight est l'outil de bêta-testing d'Apple. Il permet d'installer des apps 
 
 ---
 
-## 4. ASO (App Store Optimization)
+## 5. ASO (App Store Optimization)
 
 L'ASO est le SEO appliqué à l'App Store — l'ensemble des techniques pour maximiser la visibilité et les téléchargements dans les résultats de recherche.
 
@@ -169,7 +220,7 @@ Français, allemand, japonais — marchés avec recherches "markdown" fréquente
 
 ---
 
-## 5. Monétisation (In-App Purchases)
+## 6. Monétisation (In-App Purchases)
 
 ### Modèle : Freemium avec "Pro" unlock unique
 
