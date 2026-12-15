@@ -112,3 +112,5 @@ markdown-editor/
 ## License
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE).
+
+Third-party components keep their own licenses, listed in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) and in the app under *About ▸ Third-party licenses*. Regenerate the file with `npm run licenses` after changing dependencies (run `npm ci` first).

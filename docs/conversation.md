@@ -456,6 +456,18 @@ Version portée à 1.0.4 (mêmes six fichiers qu'en 1.0.3). Contenu visible : me
 
 ---
 
+## 35. Audit des licences et mentions tierces
+
+**Audit.** Lecture du champ `license` de chaque crate (`cargo metadata`) et de chaque paquet npm embarqué (`package-lock.json`, hors outils de dev). Aucune dépendance GPL ou LGPL imposée : tout est MIT, Apache-2.0, BSD, ISC, Zlib ou Unicode-3.0, sauf cinq crates en MPL-2.0 (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`, via Tauri). La MPL-2.0 est compatible avec la GPL v3 et ne pose pas de problème à l'App Store tant que les fichiers ne sont pas modifiés. `r-efi` propose LGPL en option, on retient MIT. Limite : on s'est fié aux licences déclarées, pas relu les fichiers de chaque crate.
+
+**Manque corrigé : les mentions de licence.** MIT, BSD et Apache imposent de reproduire leurs avis dans les binaires distribués, ce que l'app ne faisait pas. `scripts/third-party-licenses.mjs` (`npm run licenses`) génère `THIRD_PARTY_LICENSES.txt` à la racine : 357 crates (union des quatre cibles livrées) et 101 paquets npm, un texte par licence distincte avec la liste des paquets concernés, plus les liens vers les sources des crates MPL-2.0. 49 crates ne publient aucun fichier de licence (famille `objc2`, `r-efi`, `selectors`…) : le script retombe sur le texte MIT standard avec les auteurs de `Cargo.toml`, ou sur le texte d'un paquet de même licence. La boîte « À propos » gagne un lien « Third-party licenses » qui affiche le fichier (chargé à la demande, 680 ko en un chunk séparé).
+
+**À refaire** après tout changement de dépendances (`npm run licenses`).
+
+**Reste à traiter :** polices Google Fonts chargées à l'exécution (licences OFL, mais envoi d'IP à Google et questionnaire de confidentialité), droits sur l'icône.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
