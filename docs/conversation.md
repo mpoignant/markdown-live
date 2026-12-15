@@ -450,6 +450,12 @@ Version portée à 1.0.3 (mêmes six fichiers qu'en 1.0.2). Contenu visible : im
 
 ---
 
+## 34. Version 1.0.4
+
+Version portée à 1.0.4 (mêmes six fichiers qu'en 1.0.3). Contenu visible : menu *Open Recent*, réouverture des onglets au lancement, dossier d'images mémorisé. Dans les builds publiés, non signés donc sans sandbox, les bookmarks ne servent pas : seuls les chemins sont mémorisés.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
@@ -468,4 +474,4 @@ Version portée à 1.0.3 (mêmes six fichiers qu'en 1.0.2). Contenu visible : im
 
 **Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
 
-**Dernière version documentée ici :** 1.0.3 (fichiers récents et bookmarks en §33, non publiés)
+**Dernière version documentée ici :** 1.0.4
