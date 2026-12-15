@@ -17,3 +17,9 @@ tauri-plugin-dialog = "2"
 tauri-plugin-shell = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Security-scoped bookmarks (App Sandbox): see src/bookmarks.rs.
+[target.'cfg(target_os = "macos")'.dependencies]
+base64 = "0.22"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSError", "NSString", "NSURL"] }

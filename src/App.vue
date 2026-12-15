@@ -31,6 +31,8 @@ import { useSyncScroll } from './composables/useSyncScroll'
 import { useFileOperations } from './composables/useFileOperations'
 import { useKeyboardShortcuts } from './composables/useKeyboardShortcuts'
 import { useCloseGuard } from './composables/useCloseGuard'
+import { useAccess } from './composables/useAccess'
+import { useAccessStore } from './stores/access'
 import Toolbar from './components/Toolbar.vue'
 import TabBar from './components/TabBar.vue'
 import EditorPane from './components/EditorPane.vue'
@@ -40,6 +42,7 @@ const AboutDialog = defineAsyncComponent(() => import('./components/AboutDialog.
 
 const editorStore = useEditorStore()
 const settingsStore = useSettingsStore()
+const accessStore = useAccessStore()
 
 const source = computed(() => editorStore.content)
 const filePathRef = computed(() => editorStore.filePath)
@@ -50,7 +53,8 @@ const previewRef = ref(null)
 const aboutRef = ref(null)
 const { syncCursorToPreview } = useSyncScroll()
 
-const { newFile, openFile, saveFile, saveFileAs } = useFileOperations()
+const { newFile, openFile, openPath, openRecent, restoreSession, saveFile, saveFileAs } = useFileOperations()
+const { restoreFolders } = useAccess()
 const { closeTab: closeActiveTab, quit } = useCloseGuard()
 
 useKeyboardShortcuts({
@@ -77,6 +81,16 @@ onMounted(async () => {
 
       if (payload === 'about') {
         aboutRef.value?.show()
+        return
+      }
+
+      if (payload === 'recent-clear') {
+        accessStore.clearRecents()
+        return
+      }
+      if (payload.startsWith('recent:')) {
+        const path = accessStore.recents[Number(payload.slice('recent:'.length))]
+        if (path) openRecent(path)
         return
       }
 
@@ -125,37 +139,62 @@ onMounted(async () => {
 
       for (const path of paths) {
         if (!path.match(/\.(md|markdown|txt)$/i)) continue
-        await openFilePath(path)
+        await openPath(path)
       }
     })
 
     await listen('open-file', async (event) => {
       const path = event.payload
-      if (path) await openFilePath(path)
+      if (path) await openPath(path)
     })
 
+    // Regain access to what was open last time, then open the file the app
+    // was launched with (Finder, command line) on top.
+    await restoreFolders()
+    await restoreSession()
     const initialFile = await invoke('get_open_file_path')
     if (initialFile) {
-      await openFilePath(initialFile)
+      await openPath(initialFile)
     }
+    sessionRestored.value = true
   } catch (e) {
     // Events not available in browser dev mode
   }
 })
 
-async function openFilePath(path) {
-  const existing = editorStore.tabs.find(t => t.filePath === path)
-  if (existing) {
-    editorStore.switchTab(existing.id)
-    return
-  }
+// The tabs to bring back at the next launch. Only tracked once the previous
+// session is restored, so the initial empty tab does not overwrite it.
+const sessionRestored = ref(false)
+watch(
+  [
+    sessionRestored,
+    () => editorStore.tabs.map((t) => t.filePath).filter(Boolean),
+    () => editorStore.filePath,
+  ],
+  ([restored, paths, active]) => {
+    if (restored) accessStore.setSession(paths, active)
+  },
+  { deep: true }
+)
 
-  const content = await invoke('read_file_content', { path })
-  editorStore.openFile(path, content)
-
-  const win = getCurrentWindow()
-  await win.setTitle(editorStore.windowTitle)
-}
+// "File > Open Recent" is a native submenu: keep it in step with the list.
+watch(
+  () => [...accessStore.recents],
+  async (paths) => {
+    const names = paths.map((p) => p.split(/[/\\]/).pop())
+    const labels = paths.map((p, i) => {
+      if (names.filter((n) => n === names[i]).length < 2) return names[i]
+      const parent = p.split(/[/\\]/).slice(-2, -1)[0]
+      return parent ? `${names[i]} — ${parent}` : names[i]
+    })
+    try {
+      await invoke('set_recent_files', { labels })
+    } catch (e) {
+      // Native menu not available in browser dev mode
+    }
+  },
+  { immediate: true }
+)
 
 function onCursorMove(cursorLine) {
   const previewEl = previewRef.value?.wrapperRef

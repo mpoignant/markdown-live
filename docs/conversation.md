@@ -436,6 +436,20 @@ Version portée à 1.0.3 (mêmes six fichiers qu'en 1.0.2). Contenu visible : im
 
 ---
 
+## 33. Fichiers récents, restauration des onglets et bookmarks
+
+**Étape 3 de la sandbox.** L'accès accordé par un dialogue, un glisser-déposer ou le Finder s'arrête à la fermeture de l'app. Pour le retrouver au lancement suivant, l'app crée un *security-scoped bookmark* pendant que l'accès est ouvert, puis le résout au démarrage.
+
+**Rust.** `src-tauri/src/bookmarks.rs` expose `bookmark_create` et `bookmark_resolve` (via `objc2-foundation`, sur macOS seulement ; ailleurs les commandes échouent et le frontend garde les chemins bruts). Les bookmarks transitent en base64. La résolution suit un fichier déplacé, renouvelle un bookmark périmé et garde la portée d'accès ouverte pour la session. Entitlement ajouté : `com.apple.security.files.bookmarks.app-scope`. Un test unitaire couvre l'aller-retour création/résolution.
+
+**Menu natif.** *File ▸ Open Recent* (10 entrées, « Clear Menu »), rempli par la commande `set_recent_files` ; les entrées émettent `recent:N` vers le frontend.
+
+**Frontend.** `stores/access.js` garde récents, dossiers autorisés, session et bookmarks dans le `localStorage` (au lieu de `tauri-plugin-store`, pour éviter une dépendance de plus). `composables/useAccess.js` crée et résout les bookmarks. `useFileOperations` gagne `openPath` (point d'entrée unique pour dialogue, drop, Finder et récents), `openRecent` et `restoreSession`. Au lancement : dossiers d'images réactivés, onglets rouverts, puis fichier passé par le Finder. Le dossier choisi via « Allow folder access » est mémorisé : le bandeau ne revient plus pour lui.
+
+**Limites :** le contenu non enregistré n'est pas restauré (la confirmation de fermeture s'en charge) ; les onglets sans fichier ne sont pas rouverts ; l'état vit dans le `localStorage` de la webview. Tests validés à la main sur un build sandboxé ad hoc.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
@@ -454,4 +468,4 @@ Version portée à 1.0.3 (mêmes six fichiers qu'en 1.0.2). Contenu visible : im
 
 **Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
 
-**Dernière version documentée ici :** 1.0.3
+**Dernière version documentée ici :** 1.0.3 (fichiers récents et bookmarks en §33, non publiés)

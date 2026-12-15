@@ -115,9 +115,9 @@ Il faut des **security-scoped bookmarks** : au moment où l'accès est accordé,
 
 ### Plan et effort (estimé avec Claude Code, tests manuels compris)
 
-1. Activer la sandbox en local (signature ad hoc + entitlements, sans compte Apple), relever les refus dans `log stream` et vérifier le flux de base.
-2. Bandeau d'autorisation du dossier pour les images.
-3. Bookmarks persistants, seulement en même temps que les fichiers récents ou la restauration des onglets.
+1. Activer la sandbox en local (signature ad hoc + entitlements, sans compte Apple), relever les refus dans `log stream` et vérifier le flux de base. *Fait.*
+2. Bandeau d'autorisation du dossier pour les images. *Fait.*
+3. Bookmarks persistants, seulement en même temps que les fichiers récents ou la restauration des onglets. *Fait* (§33 du journal) : commandes `bookmark_create` / `bookmark_resolve` dans `src-tauri/src/bookmarks.rs`, stockage dans le `localStorage` plutôt que `tauri-plugin-store`.
 
 Étapes 1 et 2 : environ une heure. Étape 3 : environ une heure de plus, la moins prévisible. Le code s'écrit vite ; le temps passe dans les allers-retours de test, car les fenêtres natives se testent à la main.
 

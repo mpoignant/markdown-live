@@ -28,6 +28,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useSettingsStore } from '../stores/settings'
+import { useAccess } from '../composables/useAccess'
 import { reloadLocalImages } from '../composables/useMarkdownParser'
 
 const props = defineProps({
@@ -43,6 +44,7 @@ const props = defineProps({
 
 defineEmits(['scroll'])
 const settingsStore = useSettingsStore()
+const access = useAccess()
 const wrapperRef = ref(null)
 
 // Local images are served through Tauri's asset protocol
@@ -97,7 +99,11 @@ async function grantFolderAccess() {
       defaultPath: dir,
       title: 'Choose the folder that contains your images',
     })
-    if (picked) reloadLocalImages()
+    if (picked) {
+      // Keep the grant for the next launches.
+      await access.rememberFolder(picked)
+      reloadLocalImages()
+    }
   } catch (e) {
     console.error('Folder selection failed', e)
   }

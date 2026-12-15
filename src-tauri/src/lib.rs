@@ -1,9 +1,11 @@
-use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
-use tauri::Emitter;
-// `Manager` (state access) and `RunEvent::Opened` are only used by the macOS
-// file-association handler below.
+mod bookmarks;
+
+use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
+use tauri::{Emitter, Wry};
+use tauri::Manager;
+// `RunEvent::Opened` is only used by the macOS file-association handler below.
 #[cfg(target_os = "macos")]
-use tauri::{Manager, RunEvent};
+use tauri::RunEvent;
 use std::sync::Mutex;
 
 struct OpenFilePath(Mutex<Option<String>>);
@@ -11,6 +13,38 @@ struct OpenFilePath(Mutex<Option<String>>);
 #[tauri::command]
 fn get_open_file_path(state: tauri::State<OpenFilePath>) -> Option<String> {
     state.0.lock().unwrap().take()
+}
+
+/// The "Open Recent" submenu, kept so the frontend can refill it.
+struct RecentMenu(Submenu<Wry>);
+
+/// Replaces the entries of the "Open Recent" submenu. Entry `i` gets the id
+/// `recent:i`, which the frontend maps back to its list of recent files.
+fn fill_recent_menu(app: &tauri::AppHandle, menu: &Submenu<Wry>, labels: &[String]) -> tauri::Result<()> {
+    for item in menu.items()? {
+        menu.remove(&item)?;
+    }
+
+    if labels.is_empty() {
+        menu.append(&MenuItemBuilder::with_id("recent-empty", "No Recent Files").enabled(false).build(app)?)?;
+        return Ok(());
+    }
+
+    for (i, label) in labels.iter().enumerate() {
+        menu.append(&MenuItemBuilder::with_id(format!("recent:{i}"), label).build(app)?)?;
+    }
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&MenuItemBuilder::with_id("recent-clear", "Clear Menu").build(app)?)?;
+    Ok(())
+}
+
+#[tauri::command]
+fn set_recent_files(
+    app: tauri::AppHandle,
+    menu: tauri::State<RecentMenu>,
+    labels: Vec<String>,
+) -> Result<(), String> {
+    fill_recent_menu(&app, &menu.0, &labels).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -35,14 +69,26 @@ pub fn run() {
 
     let app = tauri::Builder::default()
         .manage(OpenFilePath(Mutex::new(initial_file)))
-        .invoke_handler(tauri::generate_handler![get_open_file_path, read_file_content])
+        .manage(bookmarks::AccessedUrls::default())
+        .invoke_handler(tauri::generate_handler![
+            get_open_file_path,
+            read_file_content,
+            set_recent_files,
+            bookmarks::bookmark_create,
+            bookmarks::bookmark_resolve
+        ])
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
+            let recent_menu = SubmenuBuilder::with_id(app, "recent", "Open Recent").build()?;
+            fill_recent_menu(app.handle(), &recent_menu, &[])?;
+            app.manage(RecentMenu(recent_menu.clone()));
+
             let file_menu = SubmenuBuilder::new(app, "File")
                 .text("new", "New")
                 .text("open", "Open…")
+                .item(&recent_menu)
                 .separator()
                 .text("save", "Save")
                 .text("save-as", "Save As…")
@@ -116,7 +162,11 @@ pub fn run() {
                     | "link" | "image" | "blockquote"
                     | "ordered-list" | "list" | "task-list"
                     | "heading-1" | "heading-2" | "heading-3"
-                    | "heading-4" | "heading-5" | "heading-6" => {
+                    | "heading-4" | "heading-5" | "heading-6"
+                    | "recent-clear" => {
+                        let _ = app_handle.emit("menu-event", id);
+                    }
+                    _ if id.starts_with("recent:") => {
                         let _ = app_handle.emit("menu-event", id);
                     }
                     _ => {}
