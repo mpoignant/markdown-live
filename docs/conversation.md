@@ -484,6 +484,16 @@ Les polices étaient chargées depuis Google Fonts à chaque lancement : l'adres
 
 ---
 
+## 38. Notes de version et version 1.0.5
+
+**Notes de version.** Chaque release GitHub n'avait qu'une phrase générique. Nouveau `CHANGELOG.md` à la racine (en anglais, pour les utilisateurs, avec les versions 1.0.0 à 1.0.4 reconstituées) : une section `## [x.y.z] - date` par version. `scripts/release-notes.mjs` en extrait le texte du tag poussé ; le workflow `release.yml` l'utilise comme `releaseBody` et **échoue dès le début si la section manque ou est vide**, donc aucune version ne peut sortir sans notes. Les releases déjà publiées (1.0.0 à 1.0.4) n'ont pas été modifiées.
+
+**Règle pour la suite :** ajouter la section du `CHANGELOG.md` avant de poser le tag, dans le même commit que le changement de version.
+
+**Version 1.0.5.** Version portée à 1.0.5 (mêmes six fichiers). Contenu : fenêtre de réglages, réglages mémorisés, polices embarquées, mentions de licences tierces, correctif de la police de l'éditeur.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
@@ -502,4 +512,4 @@ Les polices étaient chargées depuis Google Fonts à chaque lancement : l'adres
 
 **Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
 
-**Dernière version documentée ici :** 1.0.4
+**Dernière version documentée ici :** 1.0.5
