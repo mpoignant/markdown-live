@@ -3,8 +3,9 @@
     class="app-container"
     :class="`layout-${editorStore.layoutMode}`"
     :data-theme="settingsStore.theme"
+    :style="{ '--font-editor': `'${settingsStore.editorFont}', monospace` }"
   >
-    <Toolbar @format="onFormat" />
+    <Toolbar @format="onFormat" @open-settings="settingsRef?.show()" />
     <TabBar />
     <div class="main-content">
       <div class="editor-pane">
@@ -16,6 +17,7 @@
     </div>
     <StatusBar />
     <AboutDialog ref="aboutRef" />
+    <SettingsDialog ref="settingsRef" />
   </div>
 </template>
 
@@ -39,6 +41,7 @@ import EditorPane from './components/EditorPane.vue'
 import PreviewPane from './components/PreviewPane.vue'
 import StatusBar from './components/StatusBar.vue'
 const AboutDialog = defineAsyncComponent(() => import('./components/AboutDialog.vue'))
+const SettingsDialog = defineAsyncComponent(() => import('./components/SettingsDialog.vue'))
 
 const editorStore = useEditorStore()
 const settingsStore = useSettingsStore()
@@ -51,6 +54,7 @@ const { html: renderedHtml } = useMarkdownParser(source, filePathRef)
 const editorRef = ref(null)
 const previewRef = ref(null)
 const aboutRef = ref(null)
+const settingsRef = ref(null)
 const { syncCursorToPreview } = useSyncScroll()
 
 const { newFile, openFile, openPath, openRecent, restoreSession, saveFile, saveFileAs } = useFileOperations()
@@ -81,6 +85,10 @@ onMounted(async () => {
 
       if (payload === 'about') {
         aboutRef.value?.show()
+        return
+      }
+      if (payload === 'settings') {
+        settingsRef.value?.show()
         return
       }
 

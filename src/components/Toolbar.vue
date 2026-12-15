@@ -82,26 +82,18 @@
       </button>
     </div>
 
-    <div class="toolbar-separator"></div>
-
-    <div class="toolbar-group">
-      <select
-        class="toolbar-select"
-        :value="settingsStore.editorFont"
-        @change="settingsStore.setEditorFont($event.target.value)"
-        title="Editor Font"
-      >
-        <option v-for="font in settingsStore.fontOptions.editor" :key="font" :value="font">
-          {{ font }}
-        </option>
-      </select>
-    </div>
-
     <div class="toolbar-spacer"></div>
 
     <div class="toolbar-group">
       <button class="toolbar-btn toolbar-btn-wide" title="Theme" @click="cycleTheme">
         {{ themeLabel }}
+      </button>
+      <button class="toolbar-btn" title="Settings (⌘,)" aria-label="Settings" @click="$emit('open-settings')">
+        <svg class="toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke-width="3.5" stroke-dasharray="3.34 3.34" stroke-dashoffset="1.67" />
+          <circle cx="12" cy="12" r="6.5" />
+          <circle cx="12" cy="12" r="2.5" />
+        </svg>
       </button>
     </div>
   </div>
@@ -115,7 +107,7 @@ import { useSettingsStore } from '../stores/settings'
 const editorStore = useEditorStore()
 const settingsStore = useSettingsStore()
 
-const emit = defineEmits(['format'])
+const emit = defineEmits(['format', 'open-settings'])
 
 const themeLabel = computed(() => {
   const labels = { light: 'Light', dark: 'Dark', system: 'Auto' }

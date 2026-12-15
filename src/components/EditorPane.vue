@@ -150,13 +150,16 @@ watch(() => editorStore.content, (newVal) => {
   }
 })
 
-watch(() => settingsStore.editorFont, (font) => {
-  if (!view) return
-  view.dispatch({
-    effects: EditorView.editorAttributes.reconfigure(
-      EditorView.editorAttributes.of({ style: `font-family: ${font}` })
-    ),
-  })
+// The font itself is applied through the --font-editor variable (see App.vue).
+// CodeMirror caches glyph metrics, so once the new font is loaded, ask it to
+// measure again or the cursor and selections drift.
+watch(() => settingsStore.editorFont, async (font) => {
+  try {
+    await document.fonts.load(`14px "${font}"`)
+  } catch (e) {
+    // Font unavailable: the fallback is measured instead.
+  }
+  view?.requestMeasure()
 })
 
 watch(() => editorStore.tabs.length, () => {

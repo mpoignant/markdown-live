@@ -134,6 +134,8 @@ pub fn run() {
             let app_menu = SubmenuBuilder::new(app, "Markdown Live")
                 .item(&MenuItemBuilder::with_id("about", "About Markdown Live").build(app)?)
                 .separator()
+                .item(&MenuItemBuilder::with_id("settings", "Settings…").accelerator("CmdOrCtrl+,").build(app)?)
+                .separator()
                 .services()
                 .separator()
                 .hide()
@@ -155,7 +157,7 @@ pub fn run() {
             app.on_menu_event(move |app_handle, event| {
                 let id = event.id().0.as_str();
                 match id {
-                    "about"
+                    "about" | "settings"
                     | "new" | "open" | "save" | "save-as"
                     | "close-tab" | "quit"
                     | "bold" | "italic" | "strikethrough" | "code"

@@ -474,6 +474,16 @@ Les polices étaient chargées depuis Google Fonts à chaque lancement : l'adres
 
 ---
 
+## 37. Fenêtre de réglages et réglages mémorisés
+
+**Bug existant.** Changer la police de l'éditeur ne faisait rien : le code appelait `EditorView.editorAttributes.reconfigure`, qui n'existe pas (c'est une facette, pas un compartiment), et la feuille de style imposait de toute façon `font-family: var(--font-editor)`. La police passe maintenant par la variable CSS `--font-editor`, posée sur `.app-container`, et l'éditeur redemande une mesure à CodeMirror une fois la police chargée.
+
+**Réglages.** Deux listes déroulantes dans la barre d'outils n'étaient pas ergonomiques (et la police de la preview n'avait aucun sélecteur). Nouvelle fenêtre `SettingsDialog.vue` : thème, police de l'éditeur, police de la preview, avec un échantillon sous chaque police. Elle s'ouvre par le bouton ⚙ (icône SVG) ou par *Markdown Live ▸ Settings…* (Cmd+,). La liste de la barre d'outils disparaît ; le bouton de thème reste. La police de la preview a une pile de secours (sans-serif pour Inter, serif pour les autres).
+
+**Mémorisation.** Thème et polices étaient perdus à chaque lancement ; `stores/settings.js` les garde dans le `localStorage` et ne relit que des valeurs proposées par l'app.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |

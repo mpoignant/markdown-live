@@ -2,7 +2,7 @@
   <div
     class="preview-wrapper"
     ref="wrapperRef"
-    :style="{ fontFamily: settingsStore.previewFont }"
+    :style="{ fontFamily: settingsStore.previewFontStack }"
     @scroll="$emit('scroll', $event)"
   >
     <div v-if="showBanner" class="image-banner" role="status">
