@@ -5,6 +5,11 @@ All notable changes to Markdown Live. Each version has a section titled
 `vx.y.z` tag is pushed (see `scripts/release-notes.mjs`), and the release
 build fails if the section is missing. Write for users, not for developers.
 
+## [1.0.6] - 2026-12-15
+
+### Fixed
+- The version number shown in *About* is now always the version of the app itself.
+
 ## [1.0.5] - 2026-12-15
 
 ### Added

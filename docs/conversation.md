@@ -492,6 +492,10 @@ Les polices étaient chargées depuis Google Fonts à chaque lancement : l'adres
 
 **Version 1.0.5.** Version portée à 1.0.5 (mêmes six fichiers). Contenu : fenêtre de réglages, réglages mémorisés, polices embarquées, mentions de licences tierces, correctif de la police de l'éditeur.
 
+## 39. Version 1.0.6
+
+La version affichée dans *About* n'est plus écrite en dur dans `AboutDialog.vue` : `vite.config.js` lit `package.json` et expose `__APP_VERSION__`. Un changement de version touche donc cinq fichiers (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`) plus la section du `CHANGELOG.md`.
+
 ---
 
 ## Résumé technique final
@@ -512,4 +516,4 @@ Les polices étaient chargées depuis Google Fonts à chaque lancement : l'adres
 
 **Repo :** https://github.com/mpoignant/markdown-live (renommé depuis `markdown-editor`)
 
-**Dernière version documentée ici :** 1.0.5
+**Dernière version documentée ici :** 1.0.6
