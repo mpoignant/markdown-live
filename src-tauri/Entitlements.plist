@@ -11,7 +11,7 @@
   <!-- Security-scoped bookmarks: keep access to chosen files and folders across launches (recent files, tab restore). -->
   <key>com.apple.security.files.bookmarks.app-scope</key>
   <true/>
-  <!-- Outgoing connections: https images in the preview and Google Fonts (see CSP). -->
+  <!-- Outgoing connections: https images in the preview (see CSP). -->
   <key>com.apple.security.network.client</key>
   <true/>
 </dict>

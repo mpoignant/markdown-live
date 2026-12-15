@@ -468,6 +468,12 @@ Version portée à 1.0.4 (mêmes six fichiers qu'en 1.0.3). Contenu visible : me
 
 ---
 
+## 36. Polices embarquées
+
+Les polices étaient chargées depuis Google Fonts à chaque lancement : l'adresse IP de l'utilisateur partait chez Google (à déclarer dans le questionnaire de confidentialité de l'App Store), et l'éditeur perdait ses polices hors ligne. Les cinq familles (Fira Code, JetBrains Mono, Source Code Pro, Inter, Merriweather, toutes SIL OFL) viennent désormais des paquets `@fontsource`, importées dans `src/main.js` (graisses 400/500, plus 600/700 pour Inter et 700 pour Merriweather, sous-ensembles latin et latin étendu : 24 fichiers `woff2`). Les trois `<link>` de `index.html` sont retirés et la CSP perd `fonts.googleapis.com` et `fonts.gstatic.com` (`font-src 'self' data:`). Les avis OFL entrent dans `THIRD_PARTY_LICENSES.txt` (regénéré). `network.client` reste nécessaire pour les images `https://`.
+
+---
+
 ## Résumé technique final
 
 | Composant | Technologie |
